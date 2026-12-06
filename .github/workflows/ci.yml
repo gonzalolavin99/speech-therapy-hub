@@ -1,0 +1,52 @@
+name: CI — Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    env:
+      VITE_SUPABASE_URL: https://placeholder.supabase.co
+      VITE_SUPABASE_ANON_KEY: placeholder-key-for-ci-build
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Lint informativo: quedan ~108 usos de `any` por tipar (ver docs/MEJORAS.md)
+      - name: Run linter
+        run: npm run lint || true
+
+      - name: Type check
+        run: npx tsc -p tsconfig.app.json --noEmit
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build production
+        run: npm run build
+
+      - name: Check build output
+        run: |
+          if [ ! -f dist/index.html ]; then
+            echo "Build failed - no index.html found"
+            exit 1
+          fi
+          echo "Build successful - dist/index.html exists"
+          ls -la dist/
+          echo "Total build size:"
+          du -sh dist/
